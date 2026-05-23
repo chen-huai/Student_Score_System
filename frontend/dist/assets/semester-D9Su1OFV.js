@@ -1,0 +1,1 @@
+const t={1:"一年级",2:"二年级",3:"三年级",4:"四年级",5:"五年级",6:"六年级",7:"初一",8:"初二",9:"初三",10:"高一",11:"高二",12:"高三"};function n(e,s){return`${t[e]??`${e}年级`}${s}学期`}function o(e){const s=[];return e.year&&s.push(`${e.year}届`),e.school_type&&s.push(e.school_type),s.push(e.name),s.join(" · ")}export{o as c,n as s};

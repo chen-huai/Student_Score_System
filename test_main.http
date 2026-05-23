@@ -1,0 +1,380 @@
+### 学生成绩管理系统 - HTTP 接口测试
+### 基础 URL: http://localhost (通过 nginx 网关)
+### 使用方法: 先执行登录，复制 access_token 到 @token 变量
+
+@base = http://localhost
+@token = 替换为登录后的access_token
+
+
+### ===== 健康检查 =====
+
+### Auth Service 健康检查
+GET {{base}}/api/auth/health
+
+###
+
+### School Service 健康检查
+GET {{base}}/api/school/health
+
+###
+
+### Score Service 健康检查
+GET {{base}}/api/score/health
+
+###
+
+### Report Service 健康检查
+GET {{base}}/api/report/health
+
+###
+
+
+### ===== 认证 Auth =====
+
+### 1. 管理员登录
+POST {{base}}/api/auth/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin@123456"
+}
+
+###
+
+### 2. 注册新用户
+POST {{base}}/api/auth/auth/register
+Content-Type: application/json
+
+{
+  "username": "teacher01",
+  "email": "teacher01@school.com",
+  "password": "Test@12345",
+  "phone": "13800138001"
+}
+
+###
+
+### 3. 获取当前用户信息
+GET {{base}}/api/auth/auth/me
+Authorization: Bearer {{token}}
+
+###
+
+### 4. 刷新 Token
+POST {{base}}/api/auth/auth/refresh
+Content-Type: application/json
+
+{
+  "refresh_token": "替换为refresh_token"
+}
+
+###
+
+
+### ===== 用户管理 =====
+
+### 5. 用户列表
+GET {{base}}/api/auth/users?page=1&page_size=10
+Authorization: Bearer {{token}}
+
+###
+
+### 6. 给用户分配角色（替换 user_id 和 role_id）
+POST {{base}}/api/auth/users/USER_ID/roles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role_ids": ["ROLE_ID"]
+}
+
+###
+
+
+### ===== 角色权限管理 =====
+
+### 7. 角色列表
+GET {{base}}/api/auth/roles
+Authorization: Bearer {{token}}
+
+###
+
+### 8. 权限列表
+GET {{base}}/api/auth/roles/permissions
+Authorization: Bearer {{token}}
+
+###
+
+### 9. 创建自定义角色
+POST {{base}}/api/auth/roles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "class_teacher",
+  "display_name": "班主任",
+  "description": "管理班级和成绩的班主任角色"
+}
+
+###
+
+### 10. 给角色分配权限（替换 role_id）
+PUT {{base}}/api/auth/roles/ROLE_ID/permissions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "permission_ids": ["PERMISSION_ID_1", "PERMISSION_ID_2"]
+}
+
+###
+
+
+### ===== 学校管理 =====
+
+### 11. 学校列表
+GET {{base}}/api/school/schools?page=1&page_size=10
+Authorization: Bearer {{token}}
+
+###
+
+### 12. 创建学校
+POST {{base}}/api/school/schools
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "示例高中",
+  "code": "SX001",
+  "address": "北京市海淀区中关村大街1号",
+  "phone": "010-88888888"
+}
+
+###
+
+### 13. 更新学校（替换 school_id）
+PUT {{base}}/api/school/schools/SCHOOL_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "address": "北京市海淀区中关村大街2号"
+}
+
+###
+
+
+### ===== 班级管理 =====
+
+### 14. 创建班级（替换 school_id，grade: 7=初一 8=初二 9=初三 10=高一 11=高二 12=高三）
+POST {{base}}/api/school/schools/SCHOOL_ID/classes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "高一(2)班",
+  "grade": 10,
+  "year": 2024
+}
+
+###
+
+### 15. 班级列表（替换 school_id）
+GET {{base}}/api/school/schools/SCHOOL_ID/classes
+Authorization: Bearer {{token}}
+
+###
+
+### 16. 学生加入班级（替换 class_id 和 student_id）
+POST {{base}}/api/school/classes/CLASS_ID/students
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "student_id": "STUDENT_ID"
+}
+
+###
+
+### 17. 班级学生列表（替换 class_id）
+GET {{base}}/api/school/classes/CLASS_ID/students
+Authorization: Bearer {{token}}
+
+###
+
+
+### ===== 教师绑定学校 =====
+
+### 18. 教师绑定学校（替换 teacher_id）
+POST {{base}}/api/school/teachers/TEACHER_ID/schools
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "school_id": "SCHOOL_ID",
+  "is_primary": true
+}
+
+###
+
+### 19. 教师所属学校列表（替换 teacher_id）
+GET {{base}}/api/school/teachers/TEACHER_ID/schools
+Authorization: Bearer {{token}}
+
+###
+
+
+### ===== 学科管理 =====
+
+### 20. 学科列表（已预置12科）
+GET {{base}}/api/score/subjects
+Authorization: Bearer {{token}}
+
+###
+
+### 21. 创建自定义学科
+POST {{base}}/api/score/subjects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "信息技术",
+  "category": "理科",
+  "applicable_grades": [10, 11, 12],
+  "description": "高中信息技术课程"
+}
+
+###
+
+
+### ===== 学期管理 =====
+
+### 22. 学期列表（已预置2023-2025）
+GET {{base}}/api/score/semesters
+Authorization: Bearer {{token}}
+
+###
+
+### 23. 创建学期
+POST {{base}}/api/score/semesters
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "year": 2026,
+  "term": "上",
+  "start_date": "2026-09-01",
+  "end_date": "2027-01-15"
+}
+
+###
+
+
+### ===== 成绩管理 =====
+
+### 24. 录入单条成绩（替换相应 ID）
+POST {{base}}/api/score/scores
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "student_id": "STUDENT_ID",
+  "subject_id": "SUBJECT_ID",
+  "semester_id": "SEMESTER_ID",
+  "class_id": "CLASS_ID",
+  "score": 88.5,
+  "note": "期末考试"
+}
+
+###
+
+### 25. 批量录入成绩（替换相应 ID）
+POST {{base}}/api/score/scores/batch
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "scores": [
+    {
+      "student_id": "STUDENT_ID",
+      "subject_id": "MATH_SUBJECT_ID",
+      "semester_id": "SEMESTER_ID",
+      "class_id": "CLASS_ID",
+      "score": 92.0
+    },
+    {
+      "student_id": "STUDENT_ID",
+      "subject_id": "CHINESE_SUBJECT_ID",
+      "semester_id": "SEMESTER_ID",
+      "class_id": "CLASS_ID",
+      "score": 85.5
+    },
+    {
+      "student_id": "STUDENT_ID",
+      "subject_id": "ENGLISH_SUBJECT_ID",
+      "semester_id": "SEMESTER_ID",
+      "class_id": "CLASS_ID",
+      "score": 96.0
+    }
+  ]
+}
+
+###
+
+### 26. 查看学生成绩（替换 student_id）
+GET {{base}}/api/score/scores/student/STUDENT_ID?page=1&page_size=20
+Authorization: Bearer {{token}}
+
+###
+
+### 27. 查看班级成绩（替换 class_id）
+GET {{base}}/api/score/scores/class/CLASS_ID?page=1&page_size=50
+Authorization: Bearer {{token}}
+
+###
+
+### 28. 更新成绩（替换 score_id）
+PUT {{base}}/api/score/scores/SCORE_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "score": 90.0,
+  "note": "补考后更新"
+}
+
+###
+
+### 29. 手动触发班级排名重算（替换相应 ID）
+POST {{base}}/api/score/scores/recalculate-ranks?class_id=CLASS_ID&subject_id=SUBJECT_ID&semester_id=SEMESTER_ID
+Authorization: Bearer {{token}}
+
+###
+
+
+### ===== 统计报表 =====
+
+### 30. 学生个人报表（折线图/平均分/雷达图/排名趋势）
+GET {{base}}/api/report/reports/student/STUDENT_ID
+Authorization: Bearer {{token}}
+
+###
+
+### 31. 学生个人报表（筛选特定学期）
+GET {{base}}/api/report/reports/student/STUDENT_ID?semester_id=SEMESTER_ID
+Authorization: Bearer {{token}}
+
+###
+
+### 32. 班级报表（各科均分/分布/学生排行）
+GET {{base}}/api/report/reports/class/CLASS_ID
+Authorization: Bearer {{token}}
+
+###
+
+### 33. 班级报表（筛选特定学期）
+GET {{base}}/api/report/reports/class/CLASS_ID?semester_id=SEMESTER_ID
+Authorization: Bearer {{token}}
+
+###

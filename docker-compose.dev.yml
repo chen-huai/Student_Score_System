@@ -1,0 +1,52 @@
+# 开发模式：暴露端口便于本地调试，挂载代码热重载
+services:
+  postgres-auth:
+    ports:
+      - "5433:5432"
+
+  postgres-school:
+    ports:
+      - "5434:5432"
+
+  postgres-score:
+    ports:
+      - "5435:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
+
+  auth-service:
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./services/auth-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+
+  school-service:
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./services/school-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8002 --reload
+
+  score-service:
+    ports:
+      - "8003:8003"
+    volumes:
+      - ./services/score-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8003 --reload
+
+  report-service:
+    ports:
+      - "8004:8004"
+    volumes:
+      - ./services/report-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8004 --reload
+
+  frontend:
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+    command: npm run dev -- --host
