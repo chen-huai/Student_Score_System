@@ -20,7 +20,7 @@ interface SeriesData {
 const props = withDefaults(defineProps<{
   seriesList: SeriesData[]
   height?: string
-}>(), { height: '320px' })
+}>(), { height: 'clamp(240px, 70vw, 320px)' })
 
 const option = computed(() => {
   const semesterSet = new Set<string>()
@@ -29,8 +29,8 @@ const option = computed(() => {
 
   return {
     tooltip: { trigger: 'axis' },
-    legend: { data: props.seriesList.map(s => s.subject) },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    legend: { type: 'scroll', data: props.seriesList.map(s => s.subject), bottom: 0 },
+    grid: { left: '3%', right: '4%', bottom: '18%', containLabel: true },
     xAxis: { type: 'category', data: semesters, boundaryGap: false },
     yAxis: { type: 'value', min: 0 },
     series: props.seriesList.map(s => ({

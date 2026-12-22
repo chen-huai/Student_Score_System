@@ -50,6 +50,7 @@ export const authApi = {
   logout: (refresh_token: string) =>
     api.post('/auth/auth/logout', { refresh_token }),
   me: () => api.get('/auth/auth/me'),
+  updateMe: (data: object) => api.put('/auth/auth/me', data),
 }
 
 // ===== 用户管理 =====
@@ -114,6 +115,8 @@ export const schoolApi = {
 export const scoreApi = {
   subjects: () => api.get('/score/subjects'),
   createSubject: (data: object) => api.post('/score/subjects', data),
+  updateSubject: (id: string, data: object) => api.put(`/score/subjects/${id}`, data),
+  deleteSubject: (id: string) => api.delete(`/score/subjects/${id}`),
   semesters: () => api.get('/score/semesters'),
   createSemester: (data: object) => api.post('/score/semesters', data),
   studentScores: (studentId: string, params?: object) =>

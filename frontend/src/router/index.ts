@@ -35,6 +35,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permissions: ['school:read'] },
       },
       {
+        path: 'admin/subjects',
+        name: 'Subjects',
+        component: () => import('@/views/admin/SubjectsView.vue'),
+        meta: { permissions: ['subject:read'] },
+      },
+      {
         path: 'admin/classes',
         name: 'AllClasses',
         component: () => import('@/views/admin/AllClassesView.vue'),

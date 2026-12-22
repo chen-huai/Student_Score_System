@@ -1,8 +1,8 @@
 <template>
-  <div class="p-4 space-y-4">
+  <div class="p-3 sm:p-4 space-y-4">
     <div class="flex items-center justify-between flex-wrap gap-2">
-      <h2 class="text-xl font-bold">我的成绩报表</h2>
-      <el-select v-model="selectedSemester" placeholder="选择学期" clearable class="w-48">
+      <h2 class="text-lg sm:text-xl font-bold">我的成绩报表</h2>
+      <el-select v-model="selectedSemester" placeholder="选择学期" clearable class="w-full sm:w-48">
         <el-option v-for="s in semesters" :key="s.id" :label="`${s.year}年${s.term}学期`" :value="s.id" />
       </el-select>
     </div>

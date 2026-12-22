@@ -1,12 +1,12 @@
 <template>
-  <div class="p-4 space-y-4">
+  <div class="p-3 sm:p-4 space-y-4">
     <div class="flex items-center justify-between flex-wrap gap-2">
-      <h2 class="text-xl font-bold">班级报表</h2>
-      <div class="flex gap-2">
-        <el-select v-model="selectedClass" placeholder="选择班级" class="w-64" @change="onClassChange">
+      <h2 class="text-lg sm:text-xl font-bold">班级报表</h2>
+      <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+        <el-select v-model="selectedClass" placeholder="选择班级" class="w-full sm:w-64" @change="onClassChange">
           <el-option v-for="c in classes" :key="c.id" :label="classOptionLabel(c)" :value="c.id" />
         </el-select>
-        <el-select v-model="selectedSemester" placeholder="全部学期" clearable class="w-44" @change="fetchReport">
+        <el-select v-model="selectedSemester" placeholder="全部学期" clearable class="w-full sm:w-44" @change="fetchReport">
           <el-option v-for="s in semesters" :key="s.id" :label="semesterLabel(s.year, s.term)" :value="s.id" />
         </el-select>
       </div>

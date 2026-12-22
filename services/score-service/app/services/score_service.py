@@ -32,7 +32,7 @@ async def update_subject(subject_id: uuid.UUID, data: SubjectCreate, db: AsyncSe
     subject = await db.scalar(select(Subject).where(Subject.id == subject_id))
     if not subject:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="学科不存在")
-    for field, value in data.model_dump(exclude_none=True).items():
+    for field, value in data.model_dump(exclude_unset=True).items():
         setattr(subject, field, value)
     await db.commit()
     await db.refresh(subject)

@@ -1,6 +1,6 @@
 <template>
-  <div class="p-4 space-y-4">
-    <h2 class="text-xl font-bold">欢迎，{{ auth.userInfo?.username }}</h2>
+  <div class="p-3 sm:p-4 space-y-4">
+    <h2 class="text-lg sm:text-xl font-bold">欢迎，{{ auth.userInfo?.username }}</h2>
 
     <el-row :gutter="16">
       <el-col :xs="24" :sm="12" :md="6" v-for="card in statCards" :key="card.label">

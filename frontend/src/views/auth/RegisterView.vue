@@ -1,8 +1,8 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-    <el-card class="w-full max-w-md shadow-lg">
+  <div class="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-6">
+    <el-card class="w-full max-w-md shadow-lg auth-card">
       <template #header>
-        <h2 class="text-center text-2xl font-bold text-gray-800">注册账号</h2>
+        <h2 class="text-center text-xl sm:text-2xl font-bold text-gray-800">注册账号</h2>
       </template>
 
       <el-form :model="form" :rules="rules" ref="formRef" label-position="top" @submit.prevent="handleRegister">
@@ -27,6 +27,7 @@
           已有账号？
           <router-link to="/login" class="text-blue-500 hover:underline">立即登录</router-link>
         </div>
+        <p class="text-center mt-2 text-xs text-gray-400">注册后默认获得「学生」角色</p>
       </el-form>
     </el-card>
   </div>
@@ -37,6 +38,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance } from 'element-plus'
 import { authApi } from '@/api'
+import { extractErrorMessage } from '@/utils/error'
 
 const router = useRouter()
 const formRef = ref<FormInstance>()
@@ -71,7 +73,7 @@ async function handleRegister() {
     ElMessage.success('注册成功，请登录')
     router.push('/login')
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '注册失败')
+    ElMessage.error(extractErrorMessage(e, '注册失败'))
   } finally {
     loading.value = false
   }

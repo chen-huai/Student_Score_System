@@ -1,10 +1,10 @@
 <template>
-  <div class="p-4 space-y-4">
-    <h2 class="text-xl font-bold">班级成绩查询</h2>
+  <div class="p-3 sm:p-4 space-y-4">
+    <h2 class="text-lg sm:text-xl font-bold">班级成绩查询</h2>
 
     <!-- 筛选栏 -->
     <el-card>
-      <el-row :gutter="12">
+      <el-row :gutter="12" class="mobile-row-gap">
         <el-col :xs="24" :sm="12" :md="6">
           <div class="text-sm text-gray-500 mb-1">班级</div>
           <el-select v-model="selectedClass" placeholder="选择班级" class="w-full" @change="onClassChange">
@@ -35,7 +35,7 @@
     <!-- 学科汇总（按学生×学科的网格） -->
     <el-card v-if="selectedClass && subjectGrid.length">
       <template #header>
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span>学生成绩汇总（各科平均分）</span>
           <el-radio-group v-model="gridMode" size="small">
             <el-radio-button value="avg">均分</el-radio-button>

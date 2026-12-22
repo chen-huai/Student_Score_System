@@ -6,7 +6,142 @@
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+  background-color: #f9fafb;
+}
+
+/* ===== 移动端全局适配 ===== */
+@media (max-width: 768px) {
+  /* 弹窗不超出屏幕宽度 */
+  .el-dialog {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px);
+    margin-top: 8vh !important;
+  }
+
+  .el-dialog__body {
+    padding: 12px 16px;
+  }
+
+  .el-dialog__footer {
+    padding: 10px 16px;
+  }
+
+  .el-message-box {
+    width: calc(100vw - 32px) !important;
+    max-width: 420px;
+  }
+
+  .el-message {
+    min-width: 0;
+    width: calc(100vw - 32px);
+  }
+
+  /* 分页在窄屏自动换行 */
+  .el-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+
+  /* 输入框字体 16px，避免 iOS 聚焦时自动放大页面 */
+  .el-input__inner,
+  .el-textarea__inner {
+    font-size: 16px;
+  }
+
+  /* 卡片内边距收紧 */
+  .el-card__body {
+    padding: 12px;
+  }
+
+  .el-card__header {
+    padding: 10px 12px;
+  }
+
+  /* 表格在窄屏下允许横向滚动，且不撑破页面 */
+  .el-table {
+    width: 100%;
+  }
+
+  /* Tabs 标签栏可横向滚动 */
+  .el-tabs__nav-wrap {
+    overflow-x: auto;
+  }
+}
+
+/* 移动端布局辅助 */
+.app-header {
+  height: 56px !important;
+}
+
+.mobile-drawer .el-drawer__body {
+  padding: 0;
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    height: 52px !important;
+  }
+
+  .mobile-row-gap > .el-col {
+    margin-bottom: 12px;
+  }
+
+  .mobile-row-gap > .el-col:last-child {
+    margin-bottom: 0;
+  }
+
+  .auth-card .el-card__header {
+    padding: 16px 12px;
+  }
+}
+
+/* 让带 w-full 的日期选择器宽度生效（Element Plus 默认固定宽度优先级更高） */
+.el-date-editor.el-input.w-full,
+.el-date-editor.el-input__wrapper.w-full {
+  width: 100%;
+}
+
+/* 移动端班级卡片列表 */
+.class-card {
+  background: #fff;
+  border: 1px solid #ebeef5;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+@media (max-width: 768px) {
+  /* 弹窗内表单标签改为上下排布，给输入框留出完整宽度 */
+  .el-dialog .el-form-item {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .el-dialog .el-form-item__label {
+    width: auto !important;
+    height: auto;
+    line-height: 1.4;
+    justify-content: flex-start;
+    margin-bottom: 4px;
+    padding: 0;
+  }
+
+  .el-dialog .el-form-item__content {
+    margin-left: 0 !important;
+  }
+
+  .el-dialog .el-radio-group {
+    flex-wrap: wrap;
+  }
 }

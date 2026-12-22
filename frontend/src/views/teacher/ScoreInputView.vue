@@ -1,10 +1,10 @@
 <template>
-  <div class="p-4 space-y-4">
-    <h2 class="text-xl font-bold">成绩录入</h2>
+  <div class="p-3 sm:p-4 space-y-4">
+    <h2 class="text-lg sm:text-xl font-bold">成绩录入</h2>
 
     <!-- 批次信息（班级、学科、学期、考试类型、考试日期） -->
     <el-card>
-      <el-row :gutter="12" class="mb-3">
+      <el-row :gutter="12" class="mb-3 mobile-row-gap">
         <el-col :xs="24" :sm="12" :md="8">
           <div class="text-sm text-gray-500 mb-1">班级</div>
           <el-select v-model="selectedClass" placeholder="选择班级" class="w-full" @change="fetchClassStudents">
@@ -29,7 +29,7 @@
           </el-select>
         </el-col>
       </el-row>
-      <el-row :gutter="12">
+      <el-row :gutter="12" class="mobile-row-gap">
         <el-col :xs="24" :sm="12" :md="8">
           <div class="text-sm text-gray-500 mb-1">考试类型 <span class="text-red-500">*</span></div>
           <el-select v-model="selectedExamType" placeholder="选择考试类型" class="w-full">
@@ -58,11 +58,11 @@
     <!-- 成绩录入表格 -->
     <el-card v-if="selectedClass && selectedSubject && selectedSemester && selectedExamType && selectedExamDate">
       <template #header>
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span>
             批量录入 · {{ selectedExamType }} · {{ selectedExamDate }} · {{ students.length }} 名学生
           </span>
-          <el-button type="primary" :loading="submitting" @click="handleBatchSubmit">提交所有成绩</el-button>
+          <el-button type="primary" :loading="submitting" class="w-full sm:w-auto" @click="handleBatchSubmit">提交所有成绩</el-button>
         </div>
       </template>
 
@@ -112,6 +112,7 @@ import { ElMessage } from 'element-plus'
 import { schoolApi, scoreApi, userApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { semesterLabel, classLabel } from '@/utils/semester'
+import { extractErrorMessage } from '@/utils/error'
 
 const auth = useAuthStore()
 const classes = ref<any[]>([])
@@ -216,7 +217,7 @@ async function handleBatchSubmit() {
     Object.keys(scoreMap).forEach(k => delete scoreMap[k])
     Object.keys(noteMap).forEach(k => delete noteMap[k])
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '录入失败')
+    ElMessage.error(extractErrorMessage(e, '录入失败'))
   } finally {
     submitting.value = false
   }

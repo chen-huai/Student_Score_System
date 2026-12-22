@@ -1,8 +1,8 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-    <el-card class="w-full max-w-md shadow-lg">
+  <div class="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-6">
+    <el-card class="w-full max-w-md shadow-lg auth-card">
       <template #header>
-        <h2 class="text-center text-2xl font-bold text-gray-800">学生成绩管理系统</h2>
+        <h2 class="text-center text-xl sm:text-2xl font-bold text-gray-800">学生成绩管理系统</h2>
         <p class="text-center text-gray-500 text-sm mt-1">登录您的账号</p>
       </template>
 
@@ -51,6 +51,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { extractErrorMessage } from '@/utils/error'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -70,7 +71,7 @@ async function handleLogin() {
     await auth.login(form.username, form.password)
     router.push('/')
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '登录失败')
+    ElMessage.error(extractErrorMessage(e, '登录失败'))
   } finally {
     loading.value = false
   }

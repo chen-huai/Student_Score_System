@@ -5,9 +5,11 @@ import { authApi } from '@/api'
 export interface UserInfo {
   id: string
   username: string
+  real_name?: string | null
   email: string
   phone: string | null
   avatar: string | null
+  enrollment_year?: number | null
   roles: string[]
   permissions: string[]
 }

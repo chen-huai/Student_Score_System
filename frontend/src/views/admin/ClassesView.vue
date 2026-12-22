@@ -1,26 +1,54 @@
 <template>
-  <div class="p-4 space-y-4">
-    <div class="flex items-center justify-between flex-wrap gap-2">
-      <div class="flex items-center gap-2">
-        <el-button text :icon="ArrowLeft" @click="router.back()">返回</el-button>
-        <h2 class="text-xl font-bold">班级管理</h2>
+  <div class="p-3 sm:p-4 space-y-4">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1 sm:gap-2 min-w-0">
+        <el-button text :icon="ArrowLeft" class="shrink-0 -ml-2" @click="router.back()">返回</el-button>
+        <h2 class="text-lg sm:text-xl font-bold truncate">班级管理</h2>
       </div>
-      <el-button type="primary" :icon="Plus" @click="openDialog()">新增班级</el-button>
+      <el-button type="primary" :icon="Plus" class="shrink-0" @click="openDialog()">新增班级</el-button>
     </div>
 
-    <el-table :data="classes" stripe v-loading="loading">
-      <el-table-column label="届次" width="80">
+    <!-- 移动端卡片列表 -->
+    <div v-loading="loading" class="md:hidden">
+      <div v-if="classes.length" class="space-y-3">
+        <div v-for="row in classes" :key="row.id" class="class-card">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-semibold text-base text-gray-800 truncate">{{ row.name }}</div>
+              <div class="mt-2 flex flex-wrap items-center gap-2">
+                <el-tag size="small" effect="plain">{{ row.school_type }}</el-tag>
+                <el-tag size="small" type="info" effect="plain">{{ row.year }}届</el-tag>
+              </div>
+            </div>
+            <div class="flex items-center shrink-0 -mr-2">
+              <el-button text type="primary" size="small" @click="openDialog(row)">编辑</el-button>
+              <el-button text type="danger" size="small" @click="handleDelete(row.id)">删除</el-button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <el-empty v-else-if="!loading" description="暂无班级" :image-size="90">
+        <el-button type="primary" :icon="Plus" @click="openDialog()">新增班级</el-button>
+      </el-empty>
+    </div>
+
+    <!-- 桌面端表格 -->
+    <el-table v-if="classes.length" class="hidden md:block" :data="classes" stripe v-loading="loading">
+      <el-table-column label="届次" width="90">
         <template #default="{ row }">{{ row.year }}届</template>
       </el-table-column>
-      <el-table-column prop="school_type" label="学段" width="70" />
-      <el-table-column prop="name" label="班级名称" min-width="120" />
-      <el-table-column label="操作" width="120">
+      <el-table-column prop="school_type" label="学段" width="90" />
+      <el-table-column prop="name" label="班级名称" min-width="140" />
+      <el-table-column label="操作" width="140">
         <template #default="{ row }">
           <el-button text type="primary" size="small" @click="openDialog(row)">编辑</el-button>
           <el-button text type="danger" size="small" @click="handleDelete(row.id)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
+    <el-empty v-if="!loading && !classes.length" class="hidden md:flex" description="暂无班级" :image-size="90">
+      <el-button type="primary" :icon="Plus" @click="openDialog()">新增班级</el-button>
+    </el-empty>
 
     <el-dialog v-model="dialogVisible" :title="editingId ? '编辑班级' : '新增班级'" width="440px">
       <el-form :model="form" ref="formRef" label-width="90px">
@@ -60,6 +88,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import { Plus, ArrowLeft } from '@element-plus/icons-vue'
 import { schoolApi } from '@/api'
+import { extractErrorMessage } from '@/utils/error'
 
 const SCHOOL_TYPE_YEARS: Record<string, number> = { 小学: 6, 初中: 3, 高中: 3 }
 
@@ -115,7 +144,7 @@ async function handleSubmit() {
     dialogVisible.value = false
     fetchClasses()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '操作失败')
+    ElMessage.error(extractErrorMessage(e, '操作失败'))
   } finally {
     submitting.value = false
   }

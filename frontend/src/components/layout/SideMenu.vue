@@ -21,6 +21,7 @@
         <span>系统管理</span>
       </template>
       <el-menu-item v-if="auth.hasPermission('school:read')" index="/admin/schools">学校管理</el-menu-item>
+      <el-menu-item v-if="auth.hasPermission('subject:read')" index="/admin/subjects">学科管理</el-menu-item>
       <el-menu-item v-if="auth.hasPermission('class:read')" index="/admin/classes">班级管理</el-menu-item>
       <el-menu-item v-if="auth.hasPermission('user:read')" index="/admin/users">用户管理</el-menu-item>
       <el-menu-item v-if="auth.hasPermission('role:read')" index="/admin/roles">角色权限</el-menu-item>

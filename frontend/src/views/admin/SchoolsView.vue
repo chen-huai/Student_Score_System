@@ -1,7 +1,7 @@
 <template>
-  <div class="p-4 space-y-4">
+  <div class="p-3 sm:p-4 space-y-4">
     <div class="flex items-center justify-between flex-wrap gap-2">
-      <h2 class="text-xl font-bold">学校管理</h2>
+      <h2 class="text-lg sm:text-xl font-bold">学校管理</h2>
       <el-button type="primary" :icon="Plus" @click="openDialog()">新增学校</el-button>
     </div>
 
@@ -59,6 +59,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import { Plus, ArrowDown } from '@element-plus/icons-vue'
 import { schoolApi } from '@/api'
+import { extractErrorMessage } from '@/utils/error'
 
 const router = useRouter()
 const schools = ref<any[]>([])
@@ -100,7 +101,7 @@ async function handleSubmit() {
     dialogVisible.value = false
     fetchSchools()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '操作失败')
+    ElMessage.error(extractErrorMessage(e, '操作失败'))
   } finally {
     submitting.value = false
   }

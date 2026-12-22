@@ -1,12 +1,12 @@
 <template>
-  <div class="p-4 space-y-4">
-    <h2 class="text-xl font-bold">我的成绩</h2>
+  <div class="p-3 sm:p-4 space-y-4">
+    <h2 class="text-lg sm:text-xl font-bold">我的成绩</h2>
 
     <div class="flex flex-wrap gap-2">
-      <el-select v-model="selectedSemester" placeholder="全部学期" clearable class="w-44" @change="fetchScores">
+      <el-select v-model="selectedSemester" placeholder="全部学期" clearable class="w-full sm:w-44" @change="fetchScores">
         <el-option v-for="s in semesters" :key="s.id" :label="semesterLabel(s.year, s.term)" :value="s.id" />
       </el-select>
-      <el-select v-model="selectedSubject" placeholder="全部学科" clearable class="w-36" @change="fetchScores">
+      <el-select v-model="selectedSubject" placeholder="全部学科" clearable class="w-full sm:w-36" @change="fetchScores">
         <el-option v-for="s in subjects" :key="s.id" :label="s.name" :value="s.id" />
       </el-select>
     </div>

@@ -11,8 +11,8 @@ from app.core.security import (
     decode_token, hash_token
 )
 from app.core.config import settings
-from app.models.user import User, RefreshToken
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, UserInfo
+from app.models.user import User, RefreshToken, Role
+from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, UserInfo, ProfileUpdate
 
 
 async def register_user(data: RegisterRequest, db: AsyncSession) -> User:
@@ -24,12 +24,16 @@ async def register_user(data: RegisterRequest, db: AsyncSession) -> User:
     )
     if result.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="用户名或邮箱已存在")
+    if data.phone and await db.scalar(select(User.id).where(User.phone == data.phone)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="该手机号已被使用")
 
+    default_role = await db.scalar(select(Role).where(Role.name == "student"))
     user = User(
         username=data.username,
         email=data.email,
         phone=data.phone,
         password_hash=hash_password(data.password),
+        roles=[default_role] if default_role else [],
     )
     db.add(user)
     await db.commit()
@@ -156,10 +160,42 @@ def build_user_info(user: User) -> UserInfo:
     return UserInfo(
         id=str(user.id),
         username=user.username,
+        real_name=user.real_name,
         email=user.email,
         phone=user.phone,
         avatar=user.avatar,
+        enrollment_year=user.enrollment_year,
         is_active=user.is_active,
         roles=[role.name for role in user.roles],
         permissions=permissions,
     )
+
+
+async def update_profile(user: User, data: ProfileUpdate, db: AsyncSession) -> UserInfo:
+    """当前登录用户修改自己的基础信息"""
+    payload = data.model_dump(exclude_unset=True)
+
+    if "email" in payload and payload["email"] and payload["email"] != user.email:
+        exists = await db.scalar(
+            select(User.id).where(User.email == payload["email"], User.id != user.id)
+        )
+        if exists:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="该邮箱已被其他用户使用")
+
+    if "phone" in payload:
+        phone = payload["phone"] or None
+        payload["phone"] = phone
+        if phone and phone != user.phone:
+            exists = await db.scalar(
+                select(User.id).where(User.phone == phone, User.id != user.id)
+            )
+            if exists:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="该手机号已被其他用户使用")
+
+    for field in ("real_name", "email", "phone", "enrollment_year"):
+        if field in payload:
+            setattr(user, field, payload[field])
+
+    await db.commit()
+    await db.refresh(user)
+    return build_user_info(user)

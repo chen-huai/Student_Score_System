@@ -16,12 +16,12 @@ const props = withDefaults(defineProps<{
   categories: string[]
   series: { name: string; data: number[] }[]
   height?: string
-}>(), { height: '320px' })
+}>(), { height: 'clamp(240px, 70vw, 320px)' })
 
 const option = computed(() => ({
   tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-  legend: { data: props.series.map(s => s.name) },
-  grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+  legend: { type: 'scroll', data: props.series.map(s => s.name) },
+  grid: { left: '3%', right: '4%', bottom: '14%', containLabel: true },
   xAxis: { type: 'category', data: props.categories },
   yAxis: { type: 'value' },
   series: props.series.map(s => ({

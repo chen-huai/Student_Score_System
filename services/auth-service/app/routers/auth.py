@@ -4,9 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.base import get_db
 from app.core.deps import get_current_user
 from app.models.user import User
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, RefreshRequest, UserInfo
+from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, RefreshRequest, UserInfo, ProfileUpdate
 from app.services.auth_service import (
-    register_user, login_user, refresh_access_token, logout_user, build_user_info
+    register_user, login_user, refresh_access_token, logout_user, build_user_info, update_profile
 )
 
 router = APIRouter(prefix="/auth", tags=["认证"])
@@ -37,3 +37,12 @@ async def logout(data: RefreshRequest, db: AsyncSession = Depends(get_db)):
 @router.get("/me", response_model=UserInfo, summary="当前用户信息")
 async def me(current_user: User = Depends(get_current_user)):
     return build_user_info(current_user)
+
+
+@router.put("/me", response_model=UserInfo, summary="修改当前用户基础信息")
+async def update_me(
+    data: ProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await update_profile(current_user, data, db)

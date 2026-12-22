@@ -1,11 +1,11 @@
 <template>
-  <div class="p-4 space-y-4">
+  <div class="p-3 sm:p-4 space-y-4">
     <div class="flex items-center justify-between flex-wrap gap-2">
-      <h2 class="text-xl font-bold">用户管理</h2>
+      <h2 class="text-lg sm:text-xl font-bold">用户管理</h2>
       <el-button type="primary" :icon="Plus" @click="openCreateDialog">新增用户</el-button>
     </div>
 
-    <el-input v-model="keyword" placeholder="搜索用户名/邮箱/姓名" clearable class="max-w-xs" @input="fetchUsers" />
+    <el-input v-model="keyword" placeholder="搜索用户名/邮箱/姓名" clearable class="w-full sm:max-w-xs" @input="fetchUsers" />
 
     <el-table :data="users" stripe v-loading="loading">
       <el-table-column label="姓名 / 用户名" min-width="140">
@@ -71,6 +71,14 @@
 
     <!-- 新增用户对话框 -->
     <el-dialog v-model="createVisible" title="新增用户" width="480px">
+      <el-alert
+        v-if="createError"
+        :title="createError"
+        type="error"
+        show-icon
+        :closable="false"
+        class="mb-4"
+      />
       <el-form :model="createForm" ref="createFormRef" label-width="90px">
         <el-form-item label="用户名" prop="username" :rules="[{ required: true, message: '请输入用户名' }]">
           <el-input v-model="createForm.username" />
@@ -106,6 +114,14 @@
 
     <!-- 编辑用户对话框 -->
     <el-dialog v-model="editVisible" title="编辑用户信息" width="480px">
+      <el-alert
+        v-if="editError"
+        :title="editError"
+        type="error"
+        show-icon
+        :closable="false"
+        class="mb-4"
+      />
       <el-form :model="editForm" ref="editFormRef" label-width="90px">
         <el-form-item label="真实姓名">
           <el-input v-model="editForm.real_name" placeholder="可选" />
@@ -156,10 +172,10 @@
     <el-dialog v-model="classDialogVisible" title="管理所属班级（学生）" width="520px">
       <div class="space-y-3">
         <div class="flex items-center gap-2 flex-wrap">
-          <el-select v-model="selectedSchoolId" placeholder="选择学校" class="w-44" @change="onSchoolChange">
+          <el-select v-model="selectedSchoolId" placeholder="选择学校" class="w-full sm:w-44" @change="onSchoolChange">
             <el-option v-for="s in schools" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
-          <el-select v-model="selectedClassId" placeholder="选择班级" class="w-52" :loading="classLoading">
+          <el-select v-model="selectedClassId" placeholder="选择班级" class="w-full sm:w-52" :loading="classLoading">
             <el-option v-for="c in schoolClasses" :key="c.id" :label="classLabel(c)" :value="c.id" />
           </el-select>
           <el-button type="primary" :disabled="!selectedClassId" :loading="submitting" @click="handleAssignClass">添加</el-button>
@@ -187,10 +203,10 @@
     <el-dialog v-model="teacherClassDialogVisible" title="管理带班（教师）" width="520px">
       <div class="space-y-3">
         <div class="flex items-center gap-2 flex-wrap">
-          <el-select v-model="tcSelectedSchoolId" placeholder="选择学校" class="w-44" @change="onTcSchoolChange">
+          <el-select v-model="tcSelectedSchoolId" placeholder="选择学校" class="w-full sm:w-44" @change="onTcSchoolChange">
             <el-option v-for="s in schools" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
-          <el-select v-model="tcSelectedClassId" placeholder="选择班级" class="w-52" :loading="classLoading">
+          <el-select v-model="tcSelectedClassId" placeholder="选择班级" class="w-full sm:w-52" :loading="classLoading">
             <el-option v-for="c in tcSchoolClasses" :key="c.id" :label="classLabel(c)" :value="c.id" />
           </el-select>
           <el-button type="primary" :disabled="!tcSelectedClassId" @click="handleBindTeacherClass">添加</el-button>
@@ -217,11 +233,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, watch } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import { Plus, ArrowDown } from '@element-plus/icons-vue'
 import { userApi, roleApi, schoolApi } from '@/api'
 import { classLabel } from '@/utils/semester'
+import { extractErrorMessage } from '@/utils/error'
 
 const users = ref<any[]>([])
 const allRoles = ref<any[]>([])
@@ -239,6 +256,7 @@ const editingUserId = ref<string | null>(null)
 
 // 新增用户
 const createVisible = ref(false)
+const createError = ref('')
 const createFormRef = ref<FormInstance>()
 const createForm = reactive({
   username: '',
@@ -252,6 +270,7 @@ const createForm = reactive({
 
 // 编辑用户
 const editVisible = ref(false)
+const editError = ref('')
 const editFormRef = ref<FormInstance>()
 const editForm = reactive({
   real_name: '',
@@ -259,6 +278,9 @@ const editForm = reactive({
   phone: '',
   enrollment_year: null as number | null,
 })
+
+watch(createForm, () => { createError.value = '' }, { deep: true })
+watch(editForm, () => { editError.value = '' }, { deep: true })
 
 // 分配角色
 const roleDialogVisible = ref(false)
@@ -308,6 +330,7 @@ async function fetchSchools() {
 function handleCommand(cmd: string, row: any) {
   editingUserId.value = row.id
   if (cmd === 'edit') {
+    editError.value = ''
     Object.assign(editForm, {
       real_name: row.real_name || '',
       email: row.email || '',
@@ -342,12 +365,14 @@ function handleCommand(cmd: string, row: any) {
 
 function openCreateDialog() {
   Object.assign(createForm, { username: '', real_name: '', email: '', password: '', phone: '', enrollment_year: null, role_ids: [] })
+  createError.value = ''
   createVisible.value = true
 }
 
 async function handleCreate() {
   if (!await createFormRef.value?.validate().catch(() => false)) return
   submitting.value = true
+  createError.value = ''
   try {
     await userApi.create({
       username: createForm.username,
@@ -362,7 +387,7 @@ async function handleCreate() {
     createVisible.value = false
     fetchUsers()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '操作失败')
+    createError.value = extractErrorMessage(e, '创建用户失败')
   } finally {
     submitting.value = false
   }
@@ -372,6 +397,7 @@ async function handleEdit() {
   if (!await editFormRef.value?.validate().catch(() => false)) return
   if (!editingUserId.value) return
   submitting.value = true
+  editError.value = ''
   try {
     await userApi.update(editingUserId.value, {
       real_name: editForm.real_name || undefined,
@@ -383,7 +409,7 @@ async function handleEdit() {
     editVisible.value = false
     fetchUsers()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '操作失败')
+    editError.value = extractErrorMessage(e, '保存用户信息失败')
   } finally {
     submitting.value = false
   }
@@ -398,7 +424,7 @@ async function handleAssignRoles() {
     roleDialogVisible.value = false
     fetchUsers()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '操作失败')
+    ElMessage.error(extractErrorMessage(e, '操作失败'))
   } finally {
     submitting.value = false
   }
@@ -413,7 +439,7 @@ async function handleResetPassword() {
     ElMessage.success('密码重置成功')
     pwdDialogVisible.value = false
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '操作失败')
+    ElMessage.error(extractErrorMessage(e, '操作失败'))
   } finally {
     submitting.value = false
   }
@@ -444,7 +470,7 @@ async function handleAssignClass() {
     selectedClassId.value = null
     await loadStudentBoundClasses(editingUserId.value)
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '操作失败')
+    ElMessage.error(extractErrorMessage(e, '操作失败'))
   } finally {
     submitting.value = false
   }
@@ -481,7 +507,7 @@ async function handleBindTeacherClass() {
     tcSelectedClassId.value = null
     await loadTeacherBoundClasses(editingUserId.value)
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '操作失败')
+    ElMessage.error(extractErrorMessage(e, '操作失败'))
   }
 }
 
@@ -505,7 +531,7 @@ async function handleDelete(id: string) {
     ElMessage.success('删除成功')
     fetchUsers()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.detail || '删除失败')
+    ElMessage.error(extractErrorMessage(e, '删除失败'))
   }
 }
 </script>

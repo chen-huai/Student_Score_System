@@ -25,6 +25,13 @@ async def list_users(db: AsyncSession, page: int = 1, page_size: int = 20, keywo
 
 
 async def create_user(data: UserCreate, db: AsyncSession) -> User:
+    if await db.scalar(select(User.id).where(User.username == data.username)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="用户名已存在")
+    if await db.scalar(select(User.id).where(User.email == data.email)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="该邮箱已被其他用户使用")
+    if data.phone and await db.scalar(select(User.id).where(User.phone == data.phone)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="该手机号已被其他用户使用")
+
     user = User(
         username=data.username,
         email=data.email,
@@ -47,6 +54,12 @@ async def update_user(user_id: uuid.UUID, data: UserUpdate, db: AsyncSession) ->
     user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="用户不存在")
+    if data.email and data.email != user.email:
+        if await db.scalar(select(User.id).where(User.email == data.email, User.id != user_id)):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="该邮箱已被其他用户使用")
+    if data.phone and data.phone != user.phone:
+        if await db.scalar(select(User.id).where(User.phone == data.phone, User.id != user_id)):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="该手机号已被其他用户使用")
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(user, field, value)
     await db.commit()

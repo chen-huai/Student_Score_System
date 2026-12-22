@@ -46,12 +46,22 @@ class RefreshRequest(BaseModel):
 class UserInfo(BaseModel):
     id: str
     username: str
+    real_name: str | None = None
     email: str
     phone: str | None
     avatar: str | None
+    enrollment_year: int | None = None
     is_active: bool
     roles: list[str]
     permissions: list[str]  # ["score:read", "score:create", ...]
 
     class Config:
         from_attributes = True
+
+
+class ProfileUpdate(BaseModel):
+    """当前登录用户可自行修改的基础信息"""
+    real_name: str | None = None
+    email: EmailStr | None = None
+    phone: str | None = None
+    enrollment_year: int | None = None

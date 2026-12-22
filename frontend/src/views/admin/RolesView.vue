@@ -1,11 +1,11 @@
 <template>
-  <div class="p-4 space-y-4">
-    <div class="flex items-center justify-between">
-      <h2 class="text-xl font-bold">角色权限管理</h2>
+  <div class="p-3 sm:p-4 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-lg sm:text-xl font-bold">角色权限管理</h2>
       <el-button type="primary" :icon="Plus" @click="openCreateDialog">新增角色</el-button>
     </div>
 
-    <el-row :gutter="16">
+    <el-row :gutter="16" class="mobile-row-gap">
       <!-- 角色列表 -->
       <el-col :xs="24" :md="8">
         <el-card>

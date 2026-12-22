@@ -16,12 +16,14 @@ const props = withDefaults(defineProps<{
   data: { subject: string; score: number }[]
   maxScore?: number
   height?: string
-}>(), { maxScore: 100, height: '320px' })
+}>(), { maxScore: 100, height: 'clamp(240px, 70vw, 320px)' })
 
 const option = computed(() => ({
   tooltip: {},
   radar: {
+    radius: '62%',
     indicator: props.data.map(d => ({ name: d.subject, max: props.maxScore })),
+    axisName: { fontSize: 11 },
   },
   series: [{
     type: 'radar',

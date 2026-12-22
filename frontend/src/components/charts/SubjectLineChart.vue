@@ -21,7 +21,7 @@ interface Record {
 const props = withDefaults(defineProps<{
   records: Record[]
   height?: string
-}>(), { height: '260px' })
+}>(), { height: 'clamp(220px, 60vw, 260px)' })
 
 const option = computed(() => {
   const sorted = [...props.records].sort((a, b) => (a.date || '').localeCompare(b.date || ''))
