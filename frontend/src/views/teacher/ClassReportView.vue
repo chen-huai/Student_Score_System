@@ -8,6 +8,7 @@
         </el-select>
         <el-select v-model="selectedSemester" placeholder="全部学期" clearable class="w-full sm:w-44" @change="fetchReport">
           <el-option v-for="s in semesters" :key="s.id" :label="semesterLabel(s.year, s.term)" :value="s.id" />
+
         </el-select>
       </div>
     </div>
@@ -30,10 +31,35 @@
         <!-- 成绩分布 -->
         <el-col :xs="24" :md="10">
           <el-card>
-            <template #header>成绩分布</template>
-            <el-table :data="report.score_distribution" stripe>
+            <template #header>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>成绩分布（按学科）</span>
+                <el-select
+                  v-if="distributionOptions.length"
+                  v-model="distSubject"
+                  size="small"
+                  class="w-32"
+                >
+                  <el-option
+                    v-for="d in distributionOptions"
+                    :key="d.subject"
+                    :label="d.subject"
+                    :value="d.subject"
+                  />
+                </el-select>
+              </div>
+            </template>
+            <div v-if="currentDistribution" class="text-sm text-gray-500 mb-2">
+              {{ currentDistribution.subject }} · 共 {{ currentDistribution.total }} 条成绩
+            </div>
+            <el-table :data="currentDistribution?.ranges || []" stripe>
               <el-table-column prop="range" label="分数段" />
-              <el-table-column prop="count" label="人数" />
+              <el-table-column prop="count" label="数量" />
+              <el-table-column label="占比" width="90">
+                <template #default="{ row }">
+                  {{ currentDistribution?.total ? ((row.count / currentDistribution.total) * 100).toFixed(1) + '%' : '0%' }}
+                </template>
+              </el-table-column>
             </el-table>
           </el-card>
         </el-col>
@@ -67,12 +93,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { schoolApi, scoreApi, reportApi, userApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import BarChart from '@/components/charts/BarChart.vue'
-import { semesterLabel, classLabel } from '@/utils/semester'
+import { semesterLabel, classLabel, pickDefaultSemesterId } from '@/utils/semester'
 
 const router = useRouter()
 
@@ -83,13 +109,37 @@ const selectedClass = ref<string | null>(null)
 const selectedSemester = ref<string | null>(null)
 const report = ref<any>(null)
 const studentNameMap = ref<Record<string, string>>({})
+const distSubject = ref<string | null>(null)
+
+const distributionOptions = computed(() => report.value?.score_distribution || [])
+const currentDistribution = computed(() => {
+  const list = distributionOptions.value
+  if (!list.length) return null
+  return list.find((d: any) => d.subject === distSubject.value) || list[0]
+})
 
 function classOptionLabel(c: any): string {
   return c.school_name ? `${c.school_name} · ${classLabel(c)}` : classLabel(c)
 }
 
 onMounted(async () => {
-  semesters.value = (await scoreApi.semesters()).data
+  try {
+    semesters.value = (await scoreApi.semesters()).data
+  } catch {}
+
+  if (auth.hasRole('student')) {
+    // 学生只显示自己所在的班级，并默认选中班级和当前学期
+    try {
+      const { data } = await schoolApi.studentClasses(auth.userInfo!.id)
+      classes.value = data.map((c: any) => ({ ...c, school_name: c.school_name || '' }))
+    } catch {}
+    selectedSemester.value = pickDefaultSemesterId(semesters.value, auth.userInfo?.enrollment_year)
+    if (classes.value.length) {
+      selectedClass.value = classes.value[0].id
+      await fetchReport()
+    }
+    return
+  }
 
   if (auth.hasRole('super_admin') || auth.hasRole('school_admin')) {
     const schoolsRes = await schoolApi.list()
@@ -125,6 +175,7 @@ onMounted(async () => {
 async function onClassChange() {
   report.value = null
   studentNameMap.value = {}
+  distSubject.value = null
   await fetchReport()
 }
 
@@ -135,6 +186,10 @@ async function fetchReport() {
     selectedSemester.value ? { semester_id: selectedSemester.value } : undefined
   )
   report.value = data
+  const dist = data.score_distribution || []
+  if (!dist.some((d: any) => d.subject === distSubject.value)) {
+    distSubject.value = dist[0]?.subject || null
+  }
 
   // 获取排名学生姓名
   if (data.student_ranking?.length > 0) {

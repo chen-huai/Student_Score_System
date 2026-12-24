@@ -77,8 +77,17 @@
     <!-- 成绩明细列表 -->
     <el-card v-if="selectedClass">
       <template #header>
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span>成绩明细（{{ filteredScores.length }} 条）</span>
+          <el-button
+            v-if="canExport"
+            type="success"
+            size="small"
+            :loading="exporting"
+            @click="handleExport"
+          >
+            导出 Excel
+          </el-button>
         </div>
       </template>
       <el-empty v-if="!filteredScores.length && !loadingScores" description="暂无成绩数据" />
@@ -112,9 +121,10 @@
           </template>
         </el-table-column>
         <el-table-column prop="rank_in_class" label="排名" width="70" align="center" />
-        <el-table-column label="操作" width="70" fixed="right">
+        <el-table-column v-if="canManage" label="操作" width="120" fixed="right">
           <template #default="{ row }">
-            <el-button text type="danger" size="small" @click="handleDelete(row.id)">删除</el-button>
+            <el-button v-if="canEdit" text type="primary" size="small" @click="openEdit(row)">编辑</el-button>
+            <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row.id)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -128,6 +138,51 @@
     </el-card>
 
     <el-empty v-if="!selectedClass" description="请先选择班级" />
+
+    <!-- 编辑成绩弹窗 -->
+    <el-dialog v-model="editVisible" title="编辑成绩" width="460px" destroy-on-close>
+      <el-form :model="editForm" label-width="80px">
+        <el-form-item label="学生">
+          <span>{{ studentNameMap[editForm.student_id] || '—' }}</span>
+        </el-form-item>
+        <el-form-item label="学科">
+          <span>{{ editForm.subject_name || '—' }}</span>
+        </el-form-item>
+        <el-form-item label="成绩" required>
+          <el-input-number
+            v-model="editForm.score"
+            :min="0"
+            :max="999"
+            :precision="1"
+            :step="1"
+            controls-position="right"
+            class="w-full"
+          />
+        </el-form-item>
+        <el-form-item label="考试类型">
+          <el-select v-model="editForm.exam_type" clearable placeholder="请选择" class="w-full">
+            <el-option v-for="t in EXAM_TYPES" :key="t" :label="t" :value="t" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="考试日期">
+          <el-date-picker
+            v-model="editForm.exam_date"
+            type="date"
+            placeholder="选择日期"
+            class="w-full"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+          />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="editForm.note" type="textarea" :rows="2" placeholder="备注（选填）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSaveEdit">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -137,10 +192,18 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { schoolApi, scoreApi, userApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
-import { semesterLabel, classLabel } from '@/utils/semester'
+import { semesterLabel, classLabel, pickDefaultSemesterId } from '@/utils/semester'
+import { extractErrorMessage } from '@/utils/error'
 
 const router = useRouter()
 const auth = useAuthStore()
+
+const canEdit = computed(() => auth.hasPermission('score:update'))
+const canDelete = computed(() => auth.hasPermission('score:delete'))
+const canManage = computed(() => canEdit.value || canDelete.value)
+const canExport = computed(() => auth.hasPermission('report:export'))
+
+const EXAM_TYPES = ['小测', '月考', '期中考', '期末考', '模拟考', '联考']
 
 const classes = ref<any[]>([])
 const subjects = ref<any[]>([])
@@ -148,6 +211,28 @@ const semesters = ref<any[]>([])
 const allScores = ref<any[]>([])
 const studentNameMap = ref<Record<string, string>>({})
 const loadingScores = ref(false)
+const exporting = ref(false)
+
+// 编辑成绩
+const editVisible = ref(false)
+const saving = ref(false)
+const editForm = ref<{
+  id: string
+  student_id: string
+  subject_name: string
+  score: number
+  exam_type: string | null
+  exam_date: string | null
+  note: string | null
+}>({
+  id: '',
+  student_id: '',
+  subject_name: '',
+  score: 0,
+  exam_type: null,
+  exam_date: null,
+  note: null,
+})
 
 const selectedClass = ref<string | null>(null)
 const selectedSemester = ref<string | null>(null)
@@ -158,9 +243,23 @@ const detailPage = ref(1)
 const pageSize = 50
 
 onMounted(async () => {
-  const [subRes, semRes] = await Promise.all([scoreApi.subjects(), scoreApi.semesters()])
-  subjects.value = subRes.data
-  semesters.value = semRes.data
+  const [subRes, semRes] = await Promise.allSettled([scoreApi.subjects(), scoreApi.semesters()])
+  if (subRes.status === 'fulfilled') subjects.value = subRes.value.data
+  if (semRes.status === 'fulfilled') semesters.value = semRes.value.data
+
+  if (auth.hasRole('student')) {
+    // 学生只显示自己所在的班级，并默认选中第一个班级 + 当前学期
+    try {
+      const { data } = await schoolApi.studentClasses(auth.userInfo!.id)
+      classes.value = data.map((c: any) => ({ ...c, school_name: c.school_name || '' }))
+    } catch {}
+    selectedSemester.value = pickDefaultSemesterId(semesters.value, auth.userInfo?.enrollment_year)
+    if (classes.value.length) {
+      selectedClass.value = classes.value[0].id
+      await fetchScores()
+    }
+    return
+  }
 
   if (auth.hasRole('super_admin') || auth.hasRole('school_admin')) {
     const schoolsRes = await schoolApi.list()
@@ -210,10 +309,12 @@ async function fetchScores() {
     // 批量拉取学生姓名
     const ids = [...new Set(data.items.map((s: any) => s.student_id))] as string[]
     if (ids.length) {
-      const { data: users } = await userApi.batchInfo(ids)
-      const map: Record<string, string> = {}
-      for (const u of users) map[u.id] = u.real_name || u.username
-      studentNameMap.value = map
+      try {
+        const { data: users } = await userApi.batchInfo(ids)
+        const map: Record<string, string> = {}
+        for (const u of users) map[u.id] = u.real_name || u.username
+        studentNameMap.value = map
+      } catch {}
     }
   } finally {
     loadingScores.value = false
@@ -274,8 +375,78 @@ const filteredGrid = computed(() => {
 
 async function handleDelete(scoreId: string) {
   await ElMessageBox.confirm('确定删除该条成绩？', '提示', { type: 'warning' })
-  await scoreApi.delete(scoreId)
+  try {
+    await scoreApi.delete(scoreId)
+  } catch (e: any) {
+    ElMessage.error(extractErrorMessage(e, '删除失败'))
+    return
+  }
   ElMessage.success('删除成功')
   await fetchScores()
+}
+
+function openEdit(row: any) {
+  editForm.value = {
+    id: row.id,
+    student_id: row.student_id,
+    subject_name: row.subject?.name || '',
+    score: Number(row.score),
+    exam_type: row.exam_type || null,
+    exam_date: row.exam_date || null,
+    note: row.note || null,
+  }
+  editVisible.value = true
+}
+
+async function handleSaveEdit() {
+  if (editForm.value.score === null || editForm.value.score === undefined || Number.isNaN(editForm.value.score)) {
+    ElMessage.warning('请填写成绩')
+    return
+  }
+  saving.value = true
+  try {
+    await scoreApi.update(editForm.value.id, {
+      score: editForm.value.score,
+      exam_type: editForm.value.exam_type,
+      exam_date: editForm.value.exam_date,
+      note: editForm.value.note,
+    })
+    ElMessage.success('修改成功')
+    editVisible.value = false
+    await fetchScores()
+  } catch (e: any) {
+    ElMessage.error(extractErrorMessage(e, '修改失败'))
+  } finally {
+    saving.value = false
+  }
+}
+
+async function handleExport() {
+  if (!selectedClass.value) return
+  exporting.value = true
+  try {
+    const res = await scoreApi.exportClassScores(selectedClass.value, {
+      semester_id: selectedSemester.value || undefined,
+      subject_id: selectedSubject.value || undefined,
+    })
+    const blob = new Blob([res.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    const cls = classes.value.find(c => c.id === selectedClass.value)
+    const clsName = cls ? classLabel(cls) : '班级'
+    a.href = url
+    a.download = `${clsName}_成绩.xlsx`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch (e: any) {
+    ElMessage.error(extractErrorMessage(e, '导出失败'))
+  } finally {
+    exporting.value = false
+  }
 }
 </script>

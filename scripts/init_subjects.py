@@ -1,6 +1,6 @@
 """
 初始化默认学科数据
-运行：docker compose exec score-service python /app/scripts/init_subjects.py
+运行：docker compose exec backend python /app/init_subjects.py
 """
 import asyncio
 import sys

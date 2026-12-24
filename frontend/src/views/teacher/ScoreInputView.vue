@@ -53,6 +53,22 @@
           />
         </el-col>
       </el-row>
+      <div class="flex flex-wrap items-center gap-2 mt-3">
+        <el-button size="small" @click="downloadTemplate">下载导入模板</el-button>
+        <el-upload
+          :show-file-list="false"
+          accept=".xlsx,.xlsm"
+          :http-request="handleImport"
+          :disabled="importing"
+        >
+          <el-button type="success" size="small" :loading="importing" :disabled="importing">
+            Excel 导入成绩
+          </el-button>
+        </el-upload>
+        <span class="text-xs text-gray-400">
+          模板含可导入学生名单，用户名/班级/学科/学期/考试类型支持下拉选择；每行可填不同学科/学期/考试，留空列使用上方当前选择
+        </span>
+      </div>
     </el-card>
 
     <!-- 成绩录入表格 -->
@@ -103,6 +119,23 @@
     </el-card>
 
     <el-empty v-else description="请填写班级、学科、学期、考试类型和考试日期后录入成绩" />
+
+    <!-- 导入结果弹窗 -->
+    <el-dialog v-model="importResultVisible" title="导入结果" width="560px">
+      <div class="mb-3 text-sm">
+        共处理 {{ importResult.total }} 行：新增
+        <span class="text-green-600 font-semibold">{{ importResult.created }}</span> 条，更新
+        <span class="text-blue-600 font-semibold">{{ importResult.updated }}</span> 条，失败
+        <span class="text-red-600 font-semibold">{{ importResult.errors.length }}</span> 条
+      </div>
+      <el-table v-if="importResult.errors.length" :data="importResult.errors" size="small" max-height="280" border>
+        <el-table-column prop="row" label="Excel 行号" width="100" />
+        <el-table-column prop="message" label="失败原因" />
+      </el-table>
+      <template #footer>
+        <el-button type="primary" @click="importResultVisible = false">知道了</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -128,14 +161,22 @@ const scoreMap = reactive<Record<string, number>>({})
 const noteMap = reactive<Record<string, string>>({})
 const submitting = ref(false)
 const loadingStudents = ref(false)
+const importing = ref(false)
+const importResultVisible = ref(false)
+const importResult = ref<{
+  total: number
+  created: number
+  updated: number
+  errors: { row: number; message: string }[]
+}>({ total: 0, created: 0, updated: 0, errors: [] })
 
 onMounted(async () => {
-  const [subjectsRes, semestersRes] = await Promise.all([
+  const [subjectsRes, semestersRes] = await Promise.allSettled([
     scoreApi.subjects(),
     scoreApi.semesters(),
   ])
-  subjects.value = subjectsRes.data
-  semesters.value = semestersRes.data
+  if (subjectsRes.status === 'fulfilled') subjects.value = subjectsRes.value.data
+  if (semestersRes.status === 'fulfilled') semesters.value = semestersRes.value.data
 
   if (auth.hasRole('super_admin') || auth.hasRole('school_admin')) {
     const schoolsRes = await schoolApi.list()
@@ -220,6 +261,58 @@ async function handleBatchSubmit() {
     ElMessage.error(extractErrorMessage(e, '录入失败'))
   } finally {
     submitting.value = false
+  }
+}
+
+async function downloadTemplate() {
+  try {
+    const res = await scoreApi.importTemplate()
+    const blob = new Blob([res.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = '成绩导入模板.xlsx'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } catch (e: any) {
+    ElMessage.error(extractErrorMessage(e, '模板下载失败'))
+  }
+}
+
+async function handleImport(options: any) {
+  const file: File | undefined = options?.file
+  if (!file) return
+
+  const formData = new FormData()
+  formData.append('file', file)
+  // 页面已选的批次信息作为默认值，Excel 中对应列留空时使用
+  if (selectedClass.value) formData.append('class_id', selectedClass.value)
+  if (selectedSubject.value) formData.append('subject_id', selectedSubject.value)
+  if (selectedSemester.value) formData.append('semester_id', selectedSemester.value)
+  if (selectedExamType.value) formData.append('exam_type', selectedExamType.value)
+  if (selectedExamDate.value) formData.append('exam_date', selectedExamDate.value)
+
+  importing.value = true
+  try {
+    const { data } = await scoreApi.importScores(formData)
+    importResult.value = {
+      total: data.total ?? 0,
+      created: data.created ?? 0,
+      updated: data.updated ?? 0,
+      errors: data.errors ?? [],
+    }
+    importResultVisible.value = true
+    if (importResult.value.created || importResult.value.updated) {
+      ElMessage.success(`导入完成：新增 ${importResult.value.created} 条，更新 ${importResult.value.updated} 条`)
+    }
+  } catch (e: any) {
+    ElMessage.error(extractErrorMessage(e, '导入失败'))
+  } finally {
+    importing.value = false
   }
 }
 </script>

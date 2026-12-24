@@ -2,7 +2,7 @@
   <div class="p-3 sm:p-4 space-y-4">
     <h2 class="text-lg sm:text-xl font-bold">欢迎，{{ auth.userInfo?.username }}</h2>
 
-    <el-row :gutter="16">
+    <el-row :gutter="16" class="mobile-row-gap">
       <el-col :xs="24" :sm="12" :md="6" v-for="card in statCards" :key="card.label">
         <el-card shadow="hover" class="text-center py-4">
           <p class="text-gray-500 text-sm">{{ card.label }}</p>
@@ -13,17 +13,25 @@
 
     <el-card>
       <template #header>快捷操作</template>
-      <div class="flex flex-wrap gap-3">
+      <div
+        v-if="quickActions.length"
+        class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"
+      >
         <el-button
           v-for="action in quickActions"
-          :key="action.label"
+          :key="action.path"
           type="primary"
           plain
+          class="!m-0 !h-auto w-full !py-3 whitespace-normal"
           @click="router.push(action.path)"
         >
-          {{ action.label }}
+          <span class="flex flex-col items-center gap-1 w-full">
+            <el-icon :size="20"><component :is="action.icon" /></el-icon>
+            <span class="text-sm leading-tight">{{ action.label }}</span>
+          </span>
         </el-button>
       </div>
+      <el-empty v-else description="暂无可用操作" :image-size="60" />
     </el-card>
   </div>
 </template>
@@ -54,11 +62,22 @@ const statCards = computed(() => {
 })
 
 const quickActions = computed(() => {
-  const actions: { label: string; path: string }[] = []
-  if (auth.hasPermission('school:read')) actions.push({ label: '学校管理', path: '/admin/schools' })
-  if (auth.hasPermission('user:read')) actions.push({ label: '用户管理', path: '/admin/users' })
-  if (auth.hasPermission('score:create')) actions.push({ label: '录入成绩', path: '/teacher/scores' })
-  if (auth.hasPermission('report:read') && auth.hasRole('student')) actions.push({ label: '查看报表', path: '/student/report' })
+  const actions: { label: string; path: string; icon: string }[] = []
+  const isStudent = auth.hasRole('student')
+
+  if (!isStudent) {
+    if (auth.hasPermission('school:read')) actions.push({ label: '学校管理', path: '/admin/schools', icon: 'School' })
+    if (auth.hasPermission('subject:read')) actions.push({ label: '学科管理', path: '/admin/subjects', icon: 'Collection' })
+    if (auth.hasPermission('user:read')) actions.push({ label: '用户管理', path: '/admin/users', icon: 'User' })
+    if (auth.hasPermission('score:create')) actions.push({ label: '录入成绩', path: '/teacher/scores', icon: 'EditPen' })
+    if (auth.hasPermission('score:read')) actions.push({ label: '班级成绩查询', path: '/teacher/class-scores', icon: 'Document' })
+    if (auth.hasPermission('report:read')) actions.push({ label: '班级报表', path: '/teacher/report/class', icon: 'TrendCharts' })
+  } else {
+    actions.push({ label: '我的成绩', path: '/student/scores', icon: 'Document' })
+    actions.push({ label: '我的报表', path: '/student/report', icon: 'DataAnalysis' })
+    if (auth.hasPermission('score:read')) actions.push({ label: '班级成绩查询', path: '/teacher/class-scores', icon: 'Tickets' })
+    if (auth.hasPermission('report:read')) actions.push({ label: '班级报表', path: '/teacher/report/class', icon: 'TrendCharts' })
+  }
   return actions
 })
 </script>

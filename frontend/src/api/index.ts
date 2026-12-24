@@ -123,10 +123,16 @@ export const scoreApi = {
     api.get(`/score/scores/student/${studentId}`, { params }),
   classScores: (classId: string, params?: object) =>
     api.get(`/score/scores/class/${classId}`, { params }),
+  exportClassScores: (classId: string, params?: object) =>
+    api.get(`/score/scores/class/${classId}/export`, { params, responseType: 'blob' }),
   create: (data: object) => api.post('/score/scores', data),
   batchCreate: (scores: object[]) => api.post('/score/scores/batch', { scores }),
   update: (id: string, data: object) => api.put(`/score/scores/${id}`, data),
   delete: (id: string) => api.delete(`/score/scores/${id}`),
+  importTemplate: () =>
+    api.get('/score/scores/import-template', { responseType: 'blob' }),
+  importScores: (formData: FormData) =>
+    api.post('/score/scores/import', formData, { timeout: 60000 }),
 }
 
 // ===== 报表 =====

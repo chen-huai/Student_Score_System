@@ -3,10 +3,10 @@
     <h2 class="text-lg sm:text-xl font-bold">我的成绩</h2>
 
     <div class="flex flex-wrap gap-2">
-      <el-select v-model="selectedSemester" placeholder="全部学期" clearable class="w-full sm:w-44" @change="fetchScores">
+      <el-select v-model="selectedSemester" placeholder="全部学期" clearable class="w-full sm:w-44" @change="onFilterChange">
         <el-option v-for="s in semesters" :key="s.id" :label="semesterLabel(s.year, s.term)" :value="s.id" />
       </el-select>
-      <el-select v-model="selectedSubject" placeholder="全部学科" clearable class="w-full sm:w-36" @change="fetchScores">
+      <el-select v-model="selectedSubject" placeholder="全部学科" clearable class="w-full sm:w-36" @change="onFilterChange">
         <el-option v-for="s in subjects" :key="s.id" :label="s.name" :value="s.id" />
       </el-select>
     </div>
@@ -50,7 +50,7 @@
 import { ref, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { scoreApi } from '@/api'
-import { semesterLabel } from '@/utils/semester'
+import { semesterLabel, pickDefaultSemesterId } from '@/utils/semester'
 
 const auth = useAuthStore()
 const scores = ref<any[]>([])
@@ -63,11 +63,18 @@ const page = ref(1)
 const total = ref(0)
 
 onMounted(async () => {
-  const [semRes, subRes] = await Promise.all([scoreApi.semesters(), scoreApi.subjects()])
-  semesters.value = semRes.data
-  subjects.value = subRes.data
+  const [semRes, subRes] = await Promise.allSettled([scoreApi.semesters(), scoreApi.subjects()])
+  if (semRes.status === 'fulfilled') semesters.value = semRes.value.data
+  if (subRes.status === 'fulfilled') subjects.value = subRes.value.data
+  // 根据入学年份默认当前学期（如 2024 入学 -> 当前三年级上学期）
+  selectedSemester.value = pickDefaultSemesterId(semesters.value, auth.userInfo?.enrollment_year)
   await fetchScores()
 })
+
+function onFilterChange() {
+  page.value = 1
+  fetchScores()
+}
 
 async function fetchScores() {
   loading.value = true

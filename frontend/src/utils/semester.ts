@@ -20,3 +20,32 @@ export function classLabel(cls: { name: string; year?: number; school_type?: str
   parts.push(cls.name)
   return parts.join(' · ')
 }
+
+/**
+ * 根据入学年份和当前日期推算当前所在学期（年级编号 1-12 + 上/下）
+ * 例：2024 年入学，2026 年 12 月 -> 三年级上学期
+ */
+export function currentSemesterForEnrollment(
+  enrollmentYear: number | null | undefined,
+  now: Date = new Date()
+): { year: number; term: '上' | '下' } | null {
+  if (!enrollmentYear) return null
+  const month = now.getMonth() + 1
+  const academicStartYear = month >= 9 ? now.getFullYear() : now.getFullYear() - 1
+  const term: '上' | '下' = (month >= 9 || month <= 1) ? '上' : '下'
+  const grade = academicStartYear - enrollmentYear + 1
+  if (grade < 1 || grade > 12) return null
+  return { year: grade, term }
+}
+
+/** 在学期列表中按入学年份选出默认学期 ID */
+export function pickDefaultSemesterId(
+  semesters: { id: string; year: number; term: string }[],
+  enrollmentYear: number | null | undefined,
+  now: Date = new Date()
+): string | null {
+  const target = currentSemesterForEnrollment(enrollmentYear, now)
+  if (!target) return null
+  const found = semesters.find(s => s.year === target.year && s.term === target.term)
+  return found?.id ?? null
+}

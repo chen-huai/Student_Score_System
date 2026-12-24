@@ -8,33 +8,12 @@ services:
     ports:
       - "6379:6379"
 
-  auth-service:
+  backend:
     ports:
-      - "8001:8001"
+      - "8000:8000"
     volumes:
-      - ./services/auth-service:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
-
-  school-service:
-    ports:
-      - "8002:8002"
-    volumes:
-      - ./services/school-service:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8002 --reload
-
-  score-service:
-    ports:
-      - "8003:8003"
-    volumes:
-      - ./services/score-service:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8003 --reload
-
-  report-service:
-    ports:
-      - "8004:8004"
-    volumes:
-      - ./services/report-service:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8004 --reload
+      - ./services/backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
   frontend:
     ports:
