@@ -3,90 +3,37 @@ networks:
     driver: bridge
 
 volumes:
-  postgres-auth-data:
-  postgres-school-data:
-  postgres-score-data:
+  postgres-data:
   redis-data:
 
 services:
   # ===== 数据库 =====
-  postgres-auth:
+  postgres:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${AUTH_DB_NAME}
-    command: >
-      postgres
-        -c shared_buffers=256MB
-        -c effective_cache_size=768MB
-        -c work_mem=4MB
-        -c maintenance_work_mem=64MB
-        -c max_connections=100
-        -c wal_buffers=16MB
-        -c checkpoint_completion_target=0.9
-    ports:
-      - "5433:5432"
-    volumes:
-      - postgres-auth-data:/var/lib/postgresql/data
-    networks:
-      - app-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${AUTH_DB_NAME}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  postgres-school:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${SCHOOL_DB_NAME}
-    command: >
-      postgres
-        -c shared_buffers=256MB
-        -c effective_cache_size=768MB
-        -c work_mem=4MB
-        -c maintenance_work_mem=64MB
-        -c max_connections=100
-        -c wal_buffers=16MB
-        -c checkpoint_completion_target=0.9
-    ports:
-      - "5434:5432"
-    volumes:
-      - postgres-school-data:/var/lib/postgresql/data
-    networks:
-      - app-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${SCHOOL_DB_NAME}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  postgres-score:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${SCORE_DB_NAME}
+      SCHOOL_DB_NAME: ${SCHOOL_DB_NAME}
+      SCORE_DB_NAME: ${SCORE_DB_NAME}
     command: >
       postgres
         -c shared_buffers=256MB
         -c effective_cache_size=768MB
         -c work_mem=8MB
         -c maintenance_work_mem=128MB
-        -c max_connections=100
+        -c max_connections=200
         -c wal_buffers=16MB
         -c checkpoint_completion_target=0.9
     ports:
-      - "5435:5432"
+      - "5433:5432"
     volumes:
-      - postgres-score-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/postgres-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
     networks:
       - app-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${SCORE_DB_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${AUTH_DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -114,7 +61,7 @@ services:
       DATABASE_URL: ${AUTH_DB_URL}
       REDIS_URL: ${REDIS_URL}
     depends_on:
-      postgres-auth:
+      postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -131,7 +78,7 @@ services:
       DATABASE_URL: ${SCHOOL_DB_URL}
       REDIS_URL: ${REDIS_URL}
     depends_on:
-      postgres-school:
+      postgres:
         condition: service_healthy
       auth-service:
         condition: service_started
@@ -148,7 +95,7 @@ services:
       DATABASE_URL: ${SCORE_DB_URL}
       REDIS_URL: ${REDIS_URL}
     depends_on:
-      postgres-score:
+      postgres:
         condition: service_healthy
       auth-service:
         condition: service_started

@@ -1,16 +1,8 @@
 # 开发模式：暴露端口便于本地调试，挂载代码热重载
 services:
-  postgres-auth:
+  postgres:
     ports:
       - "5433:5432"
-
-  postgres-school:
-    ports:
-      - "5434:5432"
-
-  postgres-score:
-    ports:
-      - "5435:5432"
 
   redis:
     ports:
